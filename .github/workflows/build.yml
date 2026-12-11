@@ -1,0 +1,30 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build unsigned IPA
+        run: |
+          mkdir -p Payload/GoreBox.app
+          cp index.html Payload/GoreBox.app/
+          cp Info.plist Payload/GoreBox.app/
+          xcrun -sdk iphoneos swiftc main.swift -o Payload/GoreBox.app/GoreBox -framework UIKit -framework WebKit
+          chmod +x Payload/GoreBox.app/GoreBox
+          codesign -s - --force Payload/GoreBox.app/GoreBox
+          zip -r GoreBox.ipa Payload/
+          
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: GoreBox-IPA
+          path: GoreBox.ipa
